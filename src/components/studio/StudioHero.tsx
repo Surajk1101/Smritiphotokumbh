@@ -32,15 +32,16 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
       aspectClass: 'aspect-[3/4]',
     },
     {
-      src: '/images/instagram_post_ashmit_bride.jpg',
-      label: 'Bridal Moments Session',
-      shortLabel: 'Ashmit Bride',
-      title: 'Ashmit the Bride — Graceful Bridal Moments',
-      desc: 'Authentic bridal shoot from Molshree Films (@molshreefilms) — "Ashmit the bride: Sometimes it\'s just not an image!!", capturing radiant bridal beauty, candid emotion, and fine-art framing.',
-      postUrl: 'https://www.instagram.com/p/Ddjvn01zU0r/',
+      src: '/images/instagram_reel_jyoti_rohit.jpg',
+      label: 'Wedding Reel — Molshree Films',
+      shortLabel: 'Jyoti & Rohit Reel',
+      title: 'Jyoti Weds Rohit — Kumauni Wedding Reel',
+      desc: 'Authentic wedding reel from Molshree Films (@molshreefilms) — "Jyoti weds Rohit.! We capture your precious movements & turns into memories. #weddingshoot #kumaunishadi".',
+      postUrl: 'https://www.instagram.com/reel/DexBz_dzKi7/',
       isInstagramBest: true,
+      isReel: true,
       account: 'molshree' as const,
-      aspectClass: 'aspect-square',
+      aspectClass: 'aspect-[3/4]',
     },
     {
       src: '/images/instagram_post_maternity.jpg',
@@ -139,6 +140,17 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
       postUrl: 'https://www.instagram.com/p/Dc6Lvk4gcKU/',
       isInstagramBest: true,
       account: 'samriddhi' as const,
+      aspectClass: 'aspect-square',
+    },
+    {
+      src: '/images/instagram_post_ashmit_bride.jpg',
+      label: 'Bridal Moments Session',
+      shortLabel: 'Ashmit Bride',
+      title: 'Ashmit the Bride — Graceful Bridal Moments',
+      desc: 'Authentic bridal shoot from Molshree Films (@molshreefilms) — "Ashmit the bride: Sometimes it\'s just not an image!!", capturing radiant bridal beauty, candid emotion, and fine-art framing.',
+      postUrl: 'https://www.instagram.com/p/Ddjvn01zU0r/',
+      isInstagramBest: true,
+      account: 'molshree' as const,
       aspectClass: 'aspect-square',
     },
   ];
@@ -360,6 +372,19 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
                     className="relative z-10 w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.01]"
                     referrerPolicy="no-referrer"
                   />
+                  {'isReel' in showcasePhotos[activePhotoIdx] && showcasePhotos[activePhotoIdx].isReel && (
+                    <a
+                      href={showcasePhotos[activePhotoIdx].postUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="Watch Instagram Reel"
+                      className="absolute inset-0 z-20 flex items-center justify-center bg-black/15 hover:bg-black/25 transition-colors"
+                    >
+                      <div className="w-14 h-14 rounded-full bg-black/65 backdrop-blur-xs border border-white/50 flex items-center justify-center text-white shadow-xl hover:scale-110 hover:bg-amber-500 hover:text-slate-950 transition-all">
+                        <Play className="w-6 h-6 ml-0.5 fill-current" />
+                      </div>
+                    </a>
+                  )}
                 </div>
 
                 {/* Card Details Section Below Photo (No overlap on the picture) */}
@@ -390,7 +415,7 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
                       {showcasePhotos[activePhotoIdx].isInstagramBest && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-pink-50 text-pink-700 border border-pink-200">
                           <Instagram className="w-2.5 h-2.5" />
-                          <span>Instagram Post</span>
+                          <span>{'isReel' in showcasePhotos[activePhotoIdx] && showcasePhotos[activePhotoIdx].isReel ? 'Instagram Reel' : 'Instagram Post'}</span>
                         </span>
                       )}
                     </div>
@@ -412,7 +437,7 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
                         title="View official post on Instagram"
                       >
                         <Instagram className="w-3.5 h-3.5 text-pink-600" />
-                        <span>View on Instagram</span>
+                        <span>{'isReel' in showcasePhotos[activePhotoIdx] && showcasePhotos[activePhotoIdx].isReel ? 'Watch Reel on Instagram' : 'View on Instagram'}</span>
                       </a>
                     ) : (
                       <a

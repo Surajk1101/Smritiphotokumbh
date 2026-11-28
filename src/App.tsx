@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Analytics } from '@vercel/analytics/react';
-import { ShopInfo } from './types/studio';
+import { ShopInfo, GalleryItem } from './types/studio';
 import { FontPairId } from './types/typography';
 import {
   defaultShopInfo,
@@ -8,6 +8,11 @@ import {
   galleryItems,
   studioPackages,
 } from './data/studioData';
+import {
+  SamriddhiTopPost,
+  fetchTopSamriddhiPosts,
+  getCachedTopSamriddhiPosts,
+} from './services/instagramService';
 import { StudioNavbar } from './components/studio/StudioNavbar';
 import { StudioHero } from './components/studio/StudioHero';
 import { YouTubeShowcase } from './components/studio/YouTubeShowcase';
@@ -94,6 +99,73 @@ export default function App() {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectedInquiryService, setSelectedInquiryService] = useState('Wedding Photography');
+  const [topSamriddhiPosts, setTopSamriddhiPosts] = useState<SamriddhiTopPost[]>(() =>
+    getCachedTopSamriddhiPosts()
+  );
+  const [isSyncingSamriddhi, setIsSyncingSamriddhi] = useState(false);
+
+  const syncSamriddhiTop10 = useCallback(
+    async (forceRefresh = false) => {
+      setIsSyncingSamriddhi(true);
+      try {
+        const res = await fetchTopSamriddhiPosts(
+          forceRefresh,
+          shopInfo.instagramAccessToken,
+          shopInfo.instagramUserId
+        );
+        if (res.success && res.posts.length > 0) {
+          setTopSamriddhiPosts(res.posts.slice(0, 10));
+        }
+      } catch {
+        // Keep existing cached Top 10 on transient network errors
+      } finally {
+        setIsSyncingSamriddhi(false);
+      }
+    },
+    [shopInfo.instagramAccessToken, shopInfo.instagramUserId]
+  );
+
+  // Automatic initial sync + periodic 15-minute auto-refresh for Top 10 @samriddhi.photo posts
+  useEffect(() => {
+    syncSamriddhiTop10(false);
+    const interval = window.setInterval(() => {
+      syncSamriddhiTop10(true);
+    }, 15 * 60 * 1000);
+    return () => window.clearInterval(interval);
+  }, [syncSamriddhiTop10]);
+
+  // Merge live Top 10 @samriddhi.photo posts into Portfolio Gallery while keeping @molshreefilms & curated items
+  const dynamicGalleryItems: GalleryItem[] = useMemo(() => {
+    if (topSamriddhiPosts.length === 0) return galleryItems;
+
+    const samriddhiItems: GalleryItem[] = topSamriddhiPosts.slice(0, 10).map((post) => {
+      const statsLabel =
+        post.viewCount > 0
+          ? `${post.likeCount} Likes • ${post.viewCount} Views`
+          : `${post.likeCount} Likes`;
+      return {
+        id: `g-top-${post.shortcode}`,
+        title: post.title,
+        category: 'Top 10 @samriddhi.photo',
+        imageUrl: post.imageUrl,
+        location: `Top #${post.rank} • @samriddhi.photo (${statsLabel})`,
+        description: post.caption || 'Top liked & viewed post from @samriddhi.photo.',
+        featured: post.rank <= 3,
+        instagramUrl: post.permalink,
+        aspectRatio: post.aspect === 'aspect-[3/4]' ? 'aspect-[3/4]' : post.aspect === 'aspect-[3/2]' ? 'aspect-[3/2]' : 'aspect-square',
+        account: 'samriddhi',
+        objectPosition: 'object-center',
+      };
+    });
+
+    const nonSamriddhiStaticItems = galleryItems.filter(
+      (item) =>
+        item.account === 'molshree' ||
+        (!item.instagramUrl && !item.location.toLowerCase().includes('samriddhi'))
+    );
+
+    return [...samriddhiItems, ...nonSamriddhiStaticItems];
+  }, [topSamriddhiPosts]);
 
   // Persist shop details changes
   useEffect(() => {
@@ -148,11 +220,14 @@ export default function App() {
           onBookClick={() => handleBookClick('YouTube Video Production Inquiry')}
         />
 
-        {/* Instagram Profile Banner & Best Pictures */}
+        {/* Instagram Profile Banner & Best Pictures (Auto-Synced Top 10 @samriddhi.photo) */}
         <InstagramProfileBanner
           shopInfo={shopInfo}
           onBookClick={() => handleBookClick('Instagram Style Photography Inquiry')}
           onOpenSettings={() => setSettingsOpen(true)}
+          topSamriddhiPosts={topSamriddhiPosts}
+          isSyncingSamriddhi={isSyncingSamriddhi}
+          onRefreshSamriddhi={() => syncSamriddhiTop10(true)}
         />
 
         {/* Studio Services & Capabilities */}
@@ -164,7 +239,7 @@ export default function App() {
 
         {/* Curated Portfolio Gallery */}
         <StudioGallery
-          items={galleryItems}
+          items={dynamicGalleryItems}
           onBookItem={(itemTitle) => handleBookClick(itemTitle)}
         />
 
@@ -205,7 +280,7 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
         shopInfo={shopInfo}
         onSave={(updated) => setShopInfo(updated)}
-        onRefreshInstagram={() => setShopInfo({ ...shopInfo })}
+        onRefreshInstagram={() => syncSamriddhiTop10(true)}
         fontPair={fontPair}
         onSelectFontPair={setFontPair}
       />

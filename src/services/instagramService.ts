@@ -146,7 +146,98 @@ export function clearInstagramCache(): void {
   try {
     localStorage.removeItem(CACHE_KEY);
     localStorage.removeItem(CACHE_EXPIRY_KEY);
+    localStorage.removeItem(TOP_SAMRIDDHI_CACHE_KEY);
   } catch {
     // empty
   }
 }
+
+export interface SamriddhiTopPost {
+  id: string;
+  shortcode: string;
+  rank: number;
+  permalink: string;
+  imageUrl: string;
+  localImage?: string;
+  caption: string;
+  title: string;
+  tag: string;
+  badge: string;
+  aspect: string;
+  isVideo: boolean;
+  likeCount: number;
+  viewCount: number;
+  commentCount: number;
+  engagementScore: number;
+  timestamp: number;
+}
+
+export interface SamriddhiTopResponse {
+  success: boolean;
+  profile?: {
+    username: string;
+    fullName: string;
+    followersCount: number;
+    postsCount: number;
+  };
+  lastSyncedAt: number;
+  totalTracked: number;
+  posts: SamriddhiTopPost[];
+}
+
+const TOP_SAMRIDDHI_CACHE_KEY = 'smriti_samriddhi_top10_cache_v1';
+
+export function getCachedTopSamriddhiPosts(): SamriddhiTopPost[] {
+  try {
+    const raw = localStorage.getItem(TOP_SAMRIDDHI_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.slice(0, 10);
+    }
+  } catch {
+    // empty
+  }
+  return [];
+}
+
+export async function fetchTopSamriddhiPosts(
+  forceRefresh = false,
+  accessToken?: string,
+  userId?: string
+): Promise<SamriddhiTopResponse> {
+  const query = forceRefresh ? '?refresh=1' : '';
+  const headers: Record<string, string> = {};
+  if (accessToken?.trim()) {
+    headers['x-ig-token'] = accessToken.trim();
+  }
+  if (userId?.trim()) {
+    headers['x-ig-user-id'] = userId.trim();
+  }
+
+  const res = await fetch(`/api/instagram/top-samriddhi${query}`, { headers });
+  if (!res.ok) {
+    throw new Error(`Top 10 sync request failed (${res.status})`);
+  }
+
+  const data = (await res.json()) as SamriddhiTopResponse;
+  if (data.success && Array.isArray(data.posts)) {
+    const top10 = data.posts.slice(0, 10);
+    try {
+      localStorage.setItem(TOP_SAMRIDDHI_CACHE_KEY, JSON.stringify(top10));
+    } catch {
+      // storage full
+    }
+    return {
+      ...data,
+      posts: top10,
+    };
+  }
+
+  return {
+    success: false,
+    lastSyncedAt: Date.now(),
+    totalTracked: 0,
+    posts: [],
+  };
+}
+
